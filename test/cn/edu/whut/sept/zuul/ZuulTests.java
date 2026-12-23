@@ -22,6 +22,7 @@ public final class ZuulTests
         testParser();
         testGameCommands();
         testBackCommand();
+        testTransportRoom();
         System.out.println("All Zuul tests passed.");
     }
 
@@ -134,14 +135,45 @@ public final class ZuulTests
         return count;
     }
 
+    private static void testTransportRoom()
+    {
+        Room first = new Room("first landing");
+        Room second = new Room("second landing");
+        TransportRoom transport = new TransportRoom("transport entrance", java.util.List.of(first, second));
+        check(transport.getDestinationCount() == 2, "transport room should retain all candidates");
+        check(transport.getDestination(0) == first, "first candidate should be available");
+        check(transport.getDestination(1) == second, "second candidate should be available");
+
+        String firstLanding = captureConsole("go up\nlook\nback\nquit\n", bound -> 0);
+        String secondLanding = captureConsole("go up\nlook\nback\nquit\n", bound -> bound - 1);
+        check(firstLanding.contains("Transported to: in a lecture theater"),
+                "transport should report the selected first landing");
+        check(secondLanding.contains("Transported to: in the computing admin office"),
+                "transport should report the selected last landing");
+        check(firstLanding.contains("You are outside the main entrance of the university."),
+                "one back should return from transport to the entrance");
+        check(secondLanding.contains("You are outside the main entrance of the university."),
+                "transport should count as one move in back history");
+    }
+
     private static String captureConsole(String input)
+    {
+        return captureConsole(input, null);
+    }
+
+    private static String captureConsole(String input, java.util.function.IntUnaryOperator selector)
     {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         withConsoleInput(input, () -> {
             PrintStream originalOut = System.out;
             try (PrintStream captured = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(captured);
-                new Game().play();
+                if (selector == null) {
+                    new Game().play();
+                }
+                else {
+                    new Game(selector).play();
+                }
             }
             finally {
                 System.setOut(originalOut);

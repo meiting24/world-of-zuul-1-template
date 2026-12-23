@@ -5,6 +5,8 @@ import java.util.Locale;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.IntUnaryOperator;
 
 /**
  * 控制 World of Zuul 文本冒险游戏。
@@ -23,6 +25,8 @@ public class Game
     private CommandWords commandWords;
     /** 成功移动前所在的房间，最近一次移动记录位于队首。 */
     private Deque<Room> roomHistory;
+    /** 为传送房间选择候选落点索引。 */
+    private IntUnaryOperator destinationIndexSelector;
     /** 玩家当前所在房间。 */
     private Room currentRoom;
 
@@ -31,6 +35,17 @@ public class Game
      */
     public Game()
     {
+        this(bound -> ThreadLocalRandom.current().nextInt(bound));
+    }
+
+    /**
+     * 创建游戏并注入传送落点索引选择器，供可重复测试使用。
+     *
+     * @param destinationIndexSelector 给定候选数量后返回其中一个索引
+     */
+    Game(IntUnaryOperator destinationIndexSelector)
+    {
+        this.destinationIndexSelector = destinationIndexSelector;
         createRooms();
         commandHandlers = new LinkedHashMap<>();
         commandWords = new CommandWords();
@@ -153,6 +168,8 @@ public class Game
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
+        TransportRoom transporter = new TransportRoom("inside the transport room",
+                java.util.List.of(theater, lab, office));
 
         outside.addItem(new Item("campus map", "a folded map of the university", 0.20));
         outside.addItem(new Item("brass key", "a small key with a worn tag", 0.05));
@@ -161,6 +178,7 @@ public class Game
         outside.setExit("east", theater);
         outside.setExit("south", lab);
         outside.setExit("west", pub);
+        outside.setExit("up", transporter);
 
         theater.setExit("west", outside);
 
@@ -261,7 +279,14 @@ public class Game
         }
         else {
             roomHistory.addFirst(currentRoom);
-            currentRoom = nextRoom;
+            if (nextRoom instanceof TransportRoom transporter) {
+                int destinationIndex = destinationIndexSelector.applyAsInt(transporter.getDestinationCount());
+                currentRoom = transporter.getDestination(destinationIndex);
+                System.out.println("Transported to: " + currentRoom.getShortDescription());
+            }
+            else {
+                currentRoom = nextRoom;
+            }
             System.out.println(currentRoom.getLongDescription());
         }
     }
