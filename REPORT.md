@@ -124,4 +124,35 @@ java -ea -cp out cn.edu.whut.sept.zuul.ZuulTests
 
 ## 3. 开发过程与提交记录
 
-本节将在各批次提交完成后补充对应的提交说明和提交号。
+### 3.1 复现步骤
+
+使用 JDK 21，在项目根目录执行以下命令编译游戏、编译测试并运行回归用例：
+
+```cmd
+javac -encoding UTF-8 -d out\final-check -sourcepath src src\cn\edu\whut\sept\zuul\Main.java
+javac -encoding UTF-8 -d out\final-check -sourcepath src test\cn\edu\whut\sept\zuul\ZuulTests.java
+java -ea -cp out\final-check cn.edu.whut.sept.zuul.ZuulTests
+java -cp out\final-check cn.edu.whut.sept.zuul.Main
+```
+
+回归测试通过时输出 `All Zuul tests passed.`。游戏手动验收路线如下：
+
+| 功能 | 输入路线 | 预期结果 |
+| --- | --- | --- |
+| 原版移动 | `help`、`go east`、`go west`、`quit` | 显示帮助、进入阶梯教室、返回校门并退出 |
+| 房间物品 | `look`、`go east`、`look` | 校门显示两件物品和重量；阶梯教室显示 `Items: none` |
+| 连续返回 | `go south`、`go east`、`back`、`back`、`back` | 到达办公室，返回实验室和校门，最后提示没有上一间房 |
+| 随机传送 | `go up`、`look`、`back` | 显示候选房间之一的实际落点，查看该处信息后一步返回校门 |
+
+### 3.2 分批提交记录
+
+| 批次 | 提交号 | 提交说明 |
+| --- | --- | --- |
+| 1 | `718cdf8` | `docs: 添加原版工程 UML 类图` |
+| 2 | `4fbe996` | `docs: 补充原版源码 Javadoc 注释` |
+| 3 | `3a3bf3f` | `refactor: 重构命令分派并添加回归测试` |
+| 4 | `c570e29` | `feat: 添加房间物品和 look 命令` |
+| 5 | `6121d8b` | `feat: 添加连续返回 back 命令` |
+| 6 | `5735174` | `feat: 添加随机传送房间` |
+
+最终报告通过第 7 批提交。完整提交历史可在 GitHub 仓库的 `master` 分支查看。
