@@ -2,6 +2,9 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.Set;
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * 表示游戏地图中的一个房间。
@@ -13,6 +16,8 @@ public class Room
     private String description;
     /** 从出口方向映射到相邻房间。 */
     private HashMap<String, Room> exits;
+    /** 当前房间里的物品。 */
+    private List<Item> items;
 
     /**
      * 创建一个没有出口的新房间。
@@ -23,6 +28,37 @@ public class Room
     {
         this.description = description;
         exits = new HashMap<>();
+        items = new ArrayList<>();
+    }
+
+    /**
+     * 将物品放入当前房间。
+     *
+     * @param item 要加入的物品
+     */
+    public void addItem(Item item)
+    {
+        items.add(item);
+    }
+
+    /**
+     * 获取当前房间的物品列表。
+     *
+     * @return 不可修改的物品列表
+     */
+    public List<Item> getItems()
+    {
+        return Collections.unmodifiableList(items);
+    }
+
+    /**
+     * 计算当前房间内物品的重量总和。
+     *
+     * @return 总重量，单位为千克
+     */
+    public double getTotalItemWeightKg()
+    {
+        return items.stream().mapToDouble(Item::getWeightKg).sum();
     }
 
     /**

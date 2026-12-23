@@ -17,6 +17,7 @@ public final class ZuulTests
     public static void main(String[] args)
     {
         testRoomExits();
+        testRoomItems();
         testCommandWords();
         testParser();
         testGameCommands();
@@ -52,6 +53,28 @@ public final class ZuulTests
         check(rejectedBlankCommand, "blank command should be rejected");
     }
 
+    private static void testRoomItems()
+    {
+        Room room = new Room("an empty room");
+        Item first = new Item("map", "a paper map", 0.20);
+        Item second = new Item("key", "a brass key", 0.05);
+        room.addItem(first);
+        room.addItem(second);
+
+        check(room.getItems().size() == 2, "room should hold multiple items");
+        check(room.getItems().get(0) == first, "room should retain its items");
+        check(Math.abs(room.getTotalItemWeightKg() - 0.25) < 0.0001,
+                "room should calculate total item weight");
+        boolean listIsReadOnly = false;
+        try {
+            room.getItems().add(new Item("book", "a notebook", 0.3));
+        }
+        catch (UnsupportedOperationException expected) {
+            listIsReadOnly = true;
+        }
+        check(listIsReadOnly, "room item list should not be externally mutable");
+    }
+
     private static void testParser()
     {
         withConsoleInput("go east\nunknown west\n", () -> {
@@ -67,10 +90,14 @@ public final class ZuulTests
 
     private static void testGameCommands()
     {
-        String output = captureConsole("help\ngo east\ngo west\ngo north\nunknown\nquit now\nquit\n");
+        String output = captureConsole("help\nlook\ngo east\nlook\ngo west\ngo north\nunknown\nquit now\nquit\n");
         check(output.contains("Your command words are:"), "help should display the command list");
-        check(output.contains("go  quit  help"), "help should display registered commands in order");
+        check(output.contains("go  quit  help  look"), "help should display registered commands in order");
+        check(output.contains("campus map: a folded map of the university (0.20 kg)"),
+                "look should list starting room items and their weight");
+        check(output.contains("Total item weight: 0.25 kg"), "look should display total item weight");
         check(output.contains("You are in a lecture theater."), "go east should enter the theater");
+        check(output.contains("Items: none"), "look should report that the theater is empty");
         check(output.contains("You are outside the main entrance of the university."),
                 "go west should return outside");
         check(output.contains("There is no door!"), "invalid direction should report no door");

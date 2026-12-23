@@ -1,6 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -22,9 +23,6 @@ public class Game
     private Room currentRoom;
 
     /**
-     * 创建游戏并初始化内部数据和解析器.
-     */
-    /**
      * 创建游戏，初始化校园地图和命令解析器。
      */
     public Game()
@@ -35,6 +33,7 @@ public class Game
         registerCommand("go", this::handleGo);
         registerCommand("quit", this::quit);
         registerCommand("help", this::handleHelp);
+        registerCommand("look", this::handleLook);
         parser = new Parser(commandWords);
     }
 
@@ -88,8 +87,29 @@ public class Game
     }
 
     /**
-     * 创建所有房间对象并连接其出口用以构建迷宫.
+     * 显示当前房间描述、出口、物品和物品总重量。
+     *
+     * @param command 已解析的 look 命令
+     * @return 始终返回 {@code false}，游戏继续运行
      */
+    private boolean handleLook(Command command)
+    {
+        System.out.println(currentRoom.getLongDescription());
+        if (currentRoom.getItems().isEmpty()) {
+            System.out.println("Items: none");
+        }
+        else {
+            System.out.println("Items:");
+            for (Item item : currentRoom.getItems()) {
+                System.out.printf(Locale.ROOT, "- %s: %s (%.2f kg)%n",
+                        item.getName(), item.getDescription(), item.getWeightKg());
+            }
+            System.out.printf(Locale.ROOT, "Total item weight: %.2f kg%n",
+                    currentRoom.getTotalItemWeightKg());
+        }
+        return false;
+    }
+
     /**
      * 创建地图中的房间、配置出口，并将起始位置设为校门外。
      */
@@ -103,6 +123,9 @@ public class Game
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
+
+        outside.addItem(new Item("campus map", "a folded map of the university", 0.20));
+        outside.addItem(new Item("brass key", "a small key with a worn tag", 0.05));
 
         // initialise room exits
         outside.setExit("east", theater);
@@ -122,9 +145,6 @@ public class Game
     }
 
     /**
-     *  游戏主控循环，直到用户输入退出命令后结束整个程序.
-     */
-    /**
      * 显示欢迎信息并重复处理命令，直到玩家成功退出。
      */
     public void play()
@@ -142,9 +162,6 @@ public class Game
         System.out.println("Thank you for playing.  Good bye.");
     }
 
-    /**
-     * 向用户输出欢迎信息.
-     */
     /** 输出欢迎信息、起始房间描述和出口。 */
     private void printWelcome()
     {
@@ -156,11 +173,6 @@ public class Game
         System.out.println(currentRoom.getLongDescription());
     }
 
-    /**
-     * 执行用户输入的游戏指令.
-     * @param command 待处理的游戏指令，由解析器从用户输入内容生成.
-     * @return 如果执行的是游戏结束指令，则返回true，否则返回false.
-     */
     /**
      * 根据命令词分派游戏操作。
      *
