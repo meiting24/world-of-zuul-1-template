@@ -83,7 +83,26 @@ classDiagram
 
 ## 2. 设计改进与功能扩充
 
-本节将在后续开发批次中补充各项改进的设计理由、实现说明、复现命令和测试结果。
+### 2.1 命令分派改进
+
+原版 `Game.processCommand()` 使用连续的 `if/else` 判断命令词。新增命令时需要继续修改这个方法，命令识别列表和执行分支也分别维护，容易出现某个命令能通过解析却没有对应处理逻辑的情况。
+
+本批将执行逻辑注册到 `Game` 的处理器映射中。注册命令时，同时把命令词加入 `CommandWords`；`Parser` 使用这份集合校验输入，帮助信息也从同一集合读取。`processCommand()` 只需按命令词查找并调用处理器。添加命令时，集中注册命令词和处理器即可。
+
+当前保留 `go`、`quit`、`help` 三个原版命令。处理器返回是否结束游戏，移动和帮助返回 `false`，成功退出返回 `true`。
+
+### 2.2 回归测试
+
+新增 `test/cn/edu/whut/sept/zuul/ZuulTests.java`，以 JDK 自带的断言检查房间出口、命令词注册、输入解析及游戏命令行为。测试覆盖有效移动、无效方向、未知命令、帮助输出、带参数的 `quit` 和正常退出。
+
+在项目根目录使用 JDK 21 复现：
+
+```cmd
+javac -encoding UTF-8 -d out -sourcepath src test\cn\edu\whut\sept\zuul\ZuulTests.java
+java -ea -cp out cn.edu.whut.sept.zuul.ZuulTests
+```
+
+通过时输出 `All Zuul tests passed.`
 
 ## 3. 开发过程与提交记录
 

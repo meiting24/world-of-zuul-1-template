@@ -1,20 +1,35 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 /**
  * 管理游戏可识别的命令词。
- * <p>有效命令集中定义，解析器使用本类判断输入是否合法并显示命令列表。</p>
+ * <p>解析器使用本类判断输入是否合法，游戏使用同一份集合显示可用命令。</p>
  */
 public class CommandWords
 {
-    /** 当前游戏支持的命令词。 */
-    private static final String[] validCommands = {
-            "go", "quit", "help"
-    };
+    /** 已注册命令，使用插入顺序便于稳定显示。 */
+    private final Set<String> validCommands;
 
-    /** 创建命令词表。 */
+    /** 创建空命令词表；调用方随后注册可用命令。 */
     public CommandWords()
     {
-        // nothing to do at the moment...
+        validCommands = new LinkedHashSet<>();
+    }
+
+    /**
+     * 将命令词加入可用命令集合。
+     *
+     * @param commandWord 要注册的非空命令词
+     * @throws IllegalArgumentException 命令词为空或仅由空白字符组成时
+     */
+    public void addCommand(String commandWord)
+    {
+        if (commandWord == null || commandWord.isBlank()) {
+            throw new IllegalArgumentException("Command word must not be blank");
+        }
+        validCommands.add(commandWord);
     }
 
     /**
@@ -25,11 +40,7 @@ public class CommandWords
      */
     public boolean isCommand(String aString)
     {
-        for(int i = 0; i < validCommands.length; i++) {
-            if(validCommands[i].equals(aString))
-                return true;
-        }
-        return false;
+        return validCommands.contains(aString);
     }
 
     /** 将全部有效命令输出到标准输出。 */

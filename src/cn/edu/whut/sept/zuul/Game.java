@@ -1,5 +1,8 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * 控制 World of Zuul 文本冒险游戏。
  * <p>游戏对象创建并连接房间，初始化解析器，并分派玩家输入的命令。</p>
@@ -11,6 +14,10 @@ public class Game
 {
     /** 负责读取并解析玩家输入。 */
     private Parser parser;
+    /** 游戏命令处理器，按命令词查找执行逻辑。 */
+    private Map<String, CommandHandler> commandHandlers;
+    /** 命令解析和帮助信息共用的命令词集合。 */
+    private CommandWords commandWords;
     /** 玩家当前所在房间。 */
     private Room currentRoom;
 
@@ -23,7 +30,61 @@ public class Game
     public Game()
     {
         createRooms();
-        parser = new Parser();
+        commandHandlers = new LinkedHashMap<>();
+        commandWords = new CommandWords();
+        registerCommand("go", this::handleGo);
+        registerCommand("quit", this::quit);
+        registerCommand("help", this::handleHelp);
+        parser = new Parser(commandWords);
+    }
+
+    /**
+     * 注册命令词及其执行处理器，供解析、帮助输出和命令分派共同使用。
+     *
+     * @param commandWord 用户输入的命令词
+     * @param handler 对应命令处理器
+     */
+    private void registerCommand(String commandWord, CommandHandler handler)
+    {
+        commandWords.addCommand(commandWord);
+        commandHandlers.put(commandWord, handler);
+    }
+
+    /** 命令处理器；返回值表示是否结束游戏。 */
+    @FunctionalInterface
+    private interface CommandHandler
+    {
+        /**
+         * 执行命令处理逻辑。
+         *
+         * @param command 已解析的用户命令
+         * @return 命令结束游戏时返回 {@code true}
+         */
+        boolean execute(Command command);
+    }
+
+    /**
+     * 执行帮助命令。
+     *
+     * @param command 已解析的帮助命令
+     * @return 始终返回 {@code false}，游戏继续运行
+     */
+    private boolean handleHelp(Command command)
+    {
+        printHelp();
+        return false;
+    }
+
+    /**
+     * 执行移动命令。
+     *
+     * @param command 已解析的移动命令
+     * @return 始终返回 {@code false}，游戏继续运行
+     */
+    private boolean handleGo(Command command)
+    {
+        goRoom(command);
+        return false;
     }
 
     /**
@@ -115,17 +176,10 @@ public class Game
             return false;
         }
 
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            printHelp();
+        CommandHandler handler = commandHandlers.get(command.getCommandWord());
+        if (handler != null) {
+            wantToQuit = handler.execute(command);
         }
-        else if (commandWord.equals("go")) {
-            goRoom(command);
-        }
-        else if (commandWord.equals("quit")) {
-            wantToQuit = quit(command);
-        }
-        // else command not recognised.
         return wantToQuit;
     }
 

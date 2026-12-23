@@ -17,8 +17,32 @@ public class Parser
     /** 创建解析器，并初始化命令表和标准输入读取器。 */
     public Parser()
     {
-        commands = new CommandWords();
+        this(createDefaultCommands());
+    }
+
+    /**
+     * 创建解析器并使用给定的命令词集合。
+     *
+     * @param commands 游戏注册的命令词集合
+     */
+    public Parser(CommandWords commands)
+    {
+        this.commands = commands;
         reader = new Scanner(System.in);
+    }
+
+    /**
+     * 创建与原版一致的默认命令词集合。
+     *
+     * @return 已注册 go、quit 和 help 的命令词集合
+     */
+    private static CommandWords createDefaultCommands()
+    {
+        CommandWords defaultCommands = new CommandWords();
+        defaultCommands.addCommand("go");
+        defaultCommands.addCommand("quit");
+        defaultCommands.addCommand("help");
+        return defaultCommands;
     }
 
     /**
