@@ -1,0 +1,90 @@
+# 软件工程实践一报告
+
+## 1. 原版工程结构分析
+
+本项目是一个基于 Java 的文本冒险游戏。玩家通过输入命令在校园地图中的房间之间移动。程序使用六个主要类组织入口、游戏流程、命令解析和地图信息。
+
+| 类 | 职责 |
+| --- | --- |
+| `Main` | 程序入口。创建 `Game` 对象并调用 `play()` 启动游戏。 |
+| `Game` | 游戏控制器。创建并连接房间、保存当前房间、显示欢迎信息，并在主循环中处理用户命令。 |
+| `Room` | 表示一个房间。保存房间描述和方向到相邻房间的出口映射，并提供房间描述和出口查询。 |
+| `Parser` | 从标准输入读取一行文本，将其拆成命令词和第二个单词，并交给 `CommandWords` 检查命令词。 |
+| `Command` | 保存解析得到的命令词和第二个单词；提供判断未知命令及是否含第二个单词的方法。 |
+| `CommandWords` | 保存有效命令列表，判断命令词是否有效，并显示可用命令。 |
+
+### 1.1 UML 类图
+
+```mermaid
+classDiagram
+    class Main {
+        +main(String[] args) void
+    }
+    class Game {
+        -Parser parser
+        -Room currentRoom
+        +Game()
+        +play() void
+        -processCommand(Command) boolean
+        -createRooms() void
+    }
+    class Room {
+        -String description
+        -HashMap~String, Room~ exits
+        +Room(String description)
+        +setExit(String direction, Room neighbor) void
+        +getShortDescription() String
+        +getLongDescription() String
+        +getExit(String direction) Room
+    }
+    class Parser {
+        -CommandWords commands
+        -Scanner reader
+        +Parser()
+        +getCommand() Command
+        +showCommands() void
+    }
+    class Command {
+        -String commandWord
+        -String secondWord
+        +Command(String firstWord, String secondWord)
+        +getCommandWord() String
+        +getSecondWord() String
+        +isUnknown() boolean
+        +hasSecondWord() boolean
+    }
+    class CommandWords {
+        -String[] validCommands
+        +isCommand(String) boolean
+        +showAll() void
+    }
+
+    Main ..> Game : creates and starts
+    Game --> Parser : owns
+    Game --> Room : tracks current room
+    Game ..> Command : processes
+    Parser --> CommandWords : validates command word
+    Parser ..> Command : creates
+    Room --> "0..*" Room : exits lead to
+```
+
+### 1.2 命令执行流程
+
+以玩家输入 `go east` 为例：
+
+1. `Main.main()` 创建 `Game`，并调用 `Game.play()`。
+2. `Game.play()` 从 `Parser.getCommand()` 获取一条命令。
+3. `Parser` 读取整行输入，拆出 `go` 和 `east`，再通过 `CommandWords.isCommand()` 检查 `go` 是否有效。
+4. `Parser` 创建并返回包含两个单词的 `Command` 对象。
+5. `Game.processCommand()` 读取命令词并分派到移动处理逻辑。
+6. `Game` 从当前 `Room` 查询 `east` 出口；如果出口存在，就把 `currentRoom` 更新为相邻房间并显示房间描述和出口。
+
+原版运行记录：使用 JDK 21 编译 `src/cn/edu/whut/sept/zuul/Main.java` 后启动程序；输入 `help`、`go east`、`go west` 和 `quit`，分别验证帮助、进入阶梯教室、返回校门和正常退出。
+
+## 2. 设计改进与功能扩充
+
+本节将在后续开发批次中补充各项改进的设计理由、实现说明、复现命令和测试结果。
+
+## 3. 开发过程与提交记录
+
+本节将在各批次提交完成后补充对应的提交说明和提交号。
