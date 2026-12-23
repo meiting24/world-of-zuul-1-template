@@ -21,6 +21,7 @@ public final class ZuulTests
         testCommandWords();
         testParser();
         testGameCommands();
+        testBackCommand();
         System.out.println("All Zuul tests passed.");
     }
 
@@ -104,6 +105,33 @@ public final class ZuulTests
         check(output.contains("I don't know what you mean..."), "unknown command should be rejected");
         check(output.contains("Quit what?"), "quit with an argument should not end the game");
         check(output.contains("Thank you for playing.  Good bye."), "quit should end the game");
+    }
+
+    private static void testBackCommand()
+    {
+        String output = captureConsole("back\ngo north\nback\ngo south\ngo east\nback\nback\nback\nback east\nquit\n");
+        check(occurrences(output, "There is no previous room.") == 3,
+                "back should report an empty history before movement and after using it");
+        check(output.contains("There is no door!"), "invalid movement should be rejected");
+        check(output.contains("You are in the computing admin office."),
+                "go south then east should reach the office");
+        check(occurrences(output, "You are in a computing lab.") == 2,
+                "first back should return from office to lab");
+        check(occurrences(output, "You are outside the main entrance of the university.") == 2,
+                "second back should return from lab to the entrance");
+        check(output.contains("Back does not take a direction."),
+                "back with an extra word should display a usage message");
+    }
+
+    private static int occurrences(String text, String sought)
+    {
+        int count = 0;
+        int index = 0;
+        while ((index = text.indexOf(sought, index)) >= 0) {
+            count++;
+            index += sought.length();
+        }
+        return count;
     }
 
     private static String captureConsole(String input)

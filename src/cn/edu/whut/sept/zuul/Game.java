@@ -2,6 +2,8 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Map;
 
 /**
@@ -19,6 +21,8 @@ public class Game
     private Map<String, CommandHandler> commandHandlers;
     /** 命令解析和帮助信息共用的命令词集合。 */
     private CommandWords commandWords;
+    /** 成功移动前所在的房间，最近一次移动记录位于队首。 */
+    private Deque<Room> roomHistory;
     /** 玩家当前所在房间。 */
     private Room currentRoom;
 
@@ -30,10 +34,12 @@ public class Game
         createRooms();
         commandHandlers = new LinkedHashMap<>();
         commandWords = new CommandWords();
+        roomHistory = new ArrayDeque<>();
         registerCommand("go", this::handleGo);
         registerCommand("quit", this::quit);
         registerCommand("help", this::handleHelp);
         registerCommand("look", this::handleLook);
+        registerCommand("back", this::handleBack);
         parser = new Parser(commandWords);
     }
 
@@ -107,6 +113,30 @@ public class Game
             System.out.printf(Locale.ROOT, "Total item weight: %.2f kg%n",
                     currentRoom.getTotalItemWeightKg());
         }
+        return false;
+    }
+
+    /**
+     * 返回最近一次成功移动前所在的房间。
+     *
+     * @param command 已解析的 back 命令
+     * @return 始终返回 {@code false}，游戏继续运行
+     */
+    private boolean handleBack(Command command)
+    {
+        if (command.hasSecondWord()) {
+            System.out.println("Back does not take a direction.");
+            return false;
+        }
+
+        Room previousRoom = roomHistory.pollFirst();
+        if (previousRoom == null) {
+            System.out.println("There is no previous room.");
+            return false;
+        }
+
+        currentRoom = previousRoom;
+        System.out.println(currentRoom.getLongDescription());
         return false;
     }
 
@@ -230,6 +260,7 @@ public class Game
             System.out.println("There is no door!");
         }
         else {
+            roomHistory.addFirst(currentRoom);
             currentRoom = nextRoom;
             System.out.println(currentRoom.getLongDescription());
         }
